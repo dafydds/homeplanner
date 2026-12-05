@@ -1,0 +1,80 @@
+rules_version = '2';
+
+// Home Planner: only family members listed in /members can read or write anything.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
+    }
+    function me() { return request.auth.token.email.lower(); }
+    function memberPath(email) { return /databases/$(database)/documents/members/$(email); }
+    function isMember() { return signedIn() && exists(memberPath(me())); }
+    function isParent() { return isMember() && get(memberPath(me())).data.role == 'parent'; }
+    function isMemberEmail(email) { return email == null || exists(memberPath(email)); }
+
+    function validTicket(t) {
+      return t.title is string && t.title.size() > 0 && t.title.size() <= 200
+        && t.status in ['todo', 'in_progress', 'waiting', 'done']
+        && t.priority in ['low', 'medium', 'high']
+        && t.category is string
+        && (t.description is string && t.description.size() <= 10000)
+        && isMemberEmail(t.assignee)
+        && t.links is list && t.links.size() <= 30;
+    }
+
+    match /members/{email} {
+      allow read: if isMember();
+      allow create, delete: if isParent();
+      allow update: if isParent()
+        || (isMember() && email == me()
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['notifyEmail', 'notifyPush', 'fcmTokens']));
+    }
+
+    match /counters/tickets {
+      allow read: if isMember();
+      allow create: if isMember() && request.resource.data.next == 1;
+      allow update: if isMember() && request.resource.data.next == resource.data.next + 1;
+    }
+
+    match /tickets/{ticketId} {
+      function canEdit() {
+        return isParent() || resource.data.createdBy == me() || resource.data.assignee == me();
+      }
+
+      allow read: if isMember();
+      allow create: if isMember()
+        && request.resource.data.createdBy == me()
+        && validTicket(request.resource.data);
+      // Owners, assignees and parents can edit; anyone in the family can
+      // refresh the "last comment" preview when they comment.
+      allow update: if isMember() && validTicket(request.resource.data)
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.key == resource.data.key
+        && (canEdit()
+            || request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['lastComment', 'updatedAt']));
+      allow delete: if isParent();
+
+      match /comments/{commentId} {
+        allow read: if isMember();
+        allow create: if isMember()
+          && request.resource.data.author == me()
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 5000;
+        allow update: if isMember() && resource.data.author == me()
+          && request.resource.data.author == me();
+        allow delete: if isParent() || (isMember() && resource.data.author == me());
+      }
+
+      match /history/{eventId} {
+        allow read: if isMember();
+        allow create: if isMember() && request.resource.data.by == me();
+      }
+    }
+  }
+}

@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Home Planner
+family.json
+.emulator-data/
+*-debug.log
+.env.*.local
+node_modules/
+dev-dist/
+*.tsbuildinfo
