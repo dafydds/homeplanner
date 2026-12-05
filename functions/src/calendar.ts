@@ -15,7 +15,16 @@ function cal() {
 /** Calendar event IDs must be base32hex (0-9, a-v), so hex-encode the ticket ID to get a stable ID. */
 export const eventId = (ticketId: string) => `hp${Buffer.from(ticketId, 'utf8').toString('hex')}`;
 
-const status = (e: unknown) => (e as { code?: number; status?: number }).code ?? (e as { status?: number }).status;
+/** HTTP status from a googleapis (gaxios) error; `code` can be a string, so check every place it may be. */
+export function httpStatus(e: unknown): number | undefined {
+  const err = e as { status?: unknown; code?: unknown; response?: { status?: unknown } };
+  for (const v of [err.response?.status, err.status, err.code]) {
+    const n = Number(v);
+    if (Number.isInteger(n) && n >= 100 && n < 600) return n;
+  }
+  return undefined;
+}
+const status = httpStatus;
 
 export function buildEvent(t: Ticket, assigneeName: string, appUrl: string, timeZone: string): calendar_v3.Schema$Event {
   const start = t.reminderAt!.toDate();
@@ -50,8 +59,16 @@ export async function upsertEvent(t: Ticket, assigneeName: string, appUrl: strin
     // update also revives an event that was previously cancelled (deleted IDs can't be re-inserted)
     await cal().events.update({ calendarId, eventId: requestBody.id!, requestBody });
   } catch (e) {
-    if (status(e) !== 404) throw e;
-    await cal().events.insert({ calendarId, requestBody });
+    if (status(e) !== 404) throw new Error(`Calendar update failed (${status(e)}): ${(e as Error).message}`);
+    try {
+      await cal().events.insert({ calendarId, requestBody });
+    } catch (e2) {
+      const hint =
+        status(e2) === 404
+          ? ' Check the calendar is shared with the Cloud Functions service account ("Make changes to events") and CALENDAR_ID is right.'
+          : '';
+      throw new Error(`Calendar insert failed (${status(e2)}): ${(e2 as Error).message}.${hint}`);
+    }
   }
   logger.info('Calendar event saved', { ticket: t.key });
 }

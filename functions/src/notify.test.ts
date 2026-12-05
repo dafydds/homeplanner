@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Timestamp } from 'firebase-admin/firestore';
-import { eventId, buildEvent } from './calendar.js';
+import { eventId, buildEvent, httpStatus } from './calendar.js';
 import { assignmentRecipients, commentRecipients, reminderRecipients } from './recipients.js';
 import { assignedEmail, commentEmail, nameLookup, reminderEmail } from './templates.js';
 import type { Member, Ticket } from './types.js';
@@ -74,5 +74,14 @@ describe('calendar events', () => {
     expect(ev.summary).toBe('Get quote from painter (Daf)');
     expect(ev.location).toBe('12 High St');
     expect(ev.start?.dateTime).toBe('2026-12-14T09:00:00.000Z');
+  });
+});
+
+describe('httpStatus', () => {
+  it('reads gaxios-style errors', () => {
+    expect(httpStatus({ code: '404' })).toBe(404);
+    expect(httpStatus({ status: 410 })).toBe(410);
+    expect(httpStatus({ code: 'ECONNRESET', response: { status: 404 } })).toBe(404);
+    expect(httpStatus({ code: 'ECONNRESET' })).toBeUndefined();
   });
 });
