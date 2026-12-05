@@ -230,3 +230,4 @@ family.json
 node_modules/
 dev-dist/
 *.tsbuildinfo
+.firebase/

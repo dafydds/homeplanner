@@ -1,1 +1,8 @@
-{ "projects": { "default": "demo-homeplanner" } }
+{
+  "projects": {
+    "default": "demo-homeplanner",
+    "prod": "homeplanner-steele"
+  },
+  "targets": {},
+  "etags": {}
+}
