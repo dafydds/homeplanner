@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth, useFamily } from '../auth';
 import { Avatar } from '../components/Avatar';
-import { removeMember, saveMember } from '../data';
+import { removeMember, saveMember, setNotifyEmail } from '../data';
 import { usingEmulators } from '../firebase';
 import { COLOURS, type Colour, type Member, type Role } from '../types';
+
+const calendarId = import.meta.env.VITE_CALENDAR_ID as string | undefined;
 
 export function Settings() {
   const { signOut } = useAuth();
@@ -22,6 +24,30 @@ export function Settings() {
           </div>
         </div>
         <button onClick={signOut}>Sign out</button>
+      </section>
+
+      <section>
+        <h2>Notifications</h2>
+        <label className="toggle">
+          <input
+            type="checkbox"
+            checked={me.notifyEmail !== false}
+            onChange={(e) => setNotifyEmail(me.email, e.target.checked)}
+          />
+          <span>
+            Email me when I'm assigned a ticket, someone comments on my tickets, or a reminder is due
+            <span className="meta"> · sent to {me.email}</span>
+          </span>
+        </label>
+        {calendarId && (
+          <p className="hint">
+            Reminders also go in the shared Home Planner calendar.{' '}
+            <a href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(calendarId)}`} target="_blank" rel="noopener noreferrer">
+              Add it to your Google Calendar
+            </a>
+            , then in Google Calendar set its default notification to “0 minutes before” so your phone buzzes.
+          </p>
+        )}
       </section>
 
       <section>

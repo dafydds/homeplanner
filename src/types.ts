@@ -51,6 +51,7 @@ export interface Ticket {
   category: string;
   assignee: string | null;
   createdBy: string;
+  updatedBy?: string;
   createdAt: Timestamp | null;
   updatedAt: Timestamp | null;
   dueDate: string | null; // yyyy-mm-dd

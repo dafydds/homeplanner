@@ -29,25 +29,24 @@ npm run typecheck
 
 Copy `family.example.json` to `family.json` (it's gitignored) and put in the real Google account emails. `npm run seed` uses `family.json` when it exists. After the first parent is set up, parents can add or remove people in **Settings** in the app.
 
-## Going live (Firebase)
+## Notifications (phase 2)
 
-1. Create a project at https://console.firebase.google.com and add a **Web app**.
-2. **Authentication → Sign-in method**: enable **Google**.
-3. **Firestore Database**: create it in `europe-west2` (London).
-4. Copy `.env.example` to `.env.production.local` and fill it in from the web app config.
-5. Deploy:
-   ```bash
-   firebase login
-   firebase use --add            # pick the project, alias "prod"
-   npm run build
-   firebase deploy --only firestore:rules,hosting
-   ```
-6. Add the family: download a service account key (**Project settings → Service accounts**), then run:
-   ```bash
-   GOOGLE_APPLICATION_CREDENTIALS=~/keys/homeplanner.json npm run seed -- --prod <project-id>
-   ```
-   This adds members only, with no sample tickets. Keep the key out of the repo.
-7. On each Android phone, open `https://<project-id>.web.app` in Chrome and choose **⋮ → Add to home screen**.
+Cloud Functions in `functions/` send emails from a family Gmail account when a ticket is assigned, when someone comments, and when a reminder is due (checked every 15 minutes). They also keep reminders in a shared "Home Planner" Google Calendar, and clean up comments and history when a ticket is deleted.
+
+Locally there are no Gmail credentials, so emails aren't sent. They're logged and saved to the `devOutbox` collection, which you can read in the emulator UI. The reminder schedule doesn't run in the emulator; trigger it with:
+
+```bash
+node functions/scripts/run-reminders.mjs              # as of now
+node functions/scripts/run-reminders.mjs 2026-12-15T10:00:00Z
+```
+
+```bash
+npm run test:functions   # who gets emailed, email content, calendar event shape
+```
+
+## Going live
+
+Follow [docs/GO-LIVE.md](docs/GO-LIVE.md).
 
 ### Family Link
 - Children's Google accounts may need a parent to allow "Sign in with Google" to third-party apps in Family Link.
