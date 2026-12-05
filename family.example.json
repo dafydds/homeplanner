@@ -1,0 +1,7 @@
+[
+  { "email": "daf@example.com", "name": "Daf", "role": "parent", "colour": "teal" },
+  { "email": "zoe@example.com", "name": "Zoe", "role": "parent", "colour": "pink" },
+  { "email": "dyfan@example.com", "name": "Dyfan", "role": "child", "colour": "blue" },
+  { "email": "branwen@example.com", "name": "Branwen", "role": "child", "colour": "purple" },
+  { "email": "gwydion@example.com", "name": "Gwydion", "role": "child", "colour": "amber" }
+]
