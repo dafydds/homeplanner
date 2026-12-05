@@ -27,5 +27,9 @@ export default defineConfig({
       workbox: { navigateFallback: '/index.html' },
     }),
   ],
-  server: { host: true, port: 5173 },
+  server: {
+    host: true,
+    port: 5173,
+    watch: { ignored: ['**/functions/**', '**/.emulator-data/**', '**/*-debug.log'] },
+  },
 });

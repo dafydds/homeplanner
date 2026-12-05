@@ -48,15 +48,18 @@ service cloud.firestore {
       allow read: if isMember();
       allow create: if isMember()
         && request.resource.data.createdBy == me()
+        && request.resource.data.updatedBy == me()
         && validTicket(request.resource.data);
       // Owners, assignees and parents can edit; anyone in the family can
       // refresh the "last comment" preview when they comment.
       allow update: if isMember() && validTicket(request.resource.data)
         && request.resource.data.createdBy == resource.data.createdBy
         && request.resource.data.key == resource.data.key
+        && request.resource.data.updatedBy == me()
+        && request.resource.data.reminderSent == (request.resource.data.reminderAt == resource.data.reminderAt && resource.data.reminderSent)
         && (canEdit()
             || request.resource.data.diff(resource.data).affectedKeys()
-                 .hasOnly(['lastComment', 'updatedAt']));
+                 .hasOnly(['lastComment', 'updatedAt', 'updatedBy']));
       allow delete: if isParent();
 
       match /comments/{commentId} {

@@ -10,6 +10,7 @@ import {
   serverTimestamp,
   setDoc,
   Timestamp,
+  updateDoc,
   writeBatch,
   type DocumentSnapshot,
   type QueryDocumentSnapshot,
@@ -78,6 +79,7 @@ export async function createTicket(input: TicketInput, me: string): Promise<stri
       ...input,
       key: `HOME-${next}`,
       createdBy: me,
+      updatedBy: me,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       reminderSent: false,
@@ -96,14 +98,16 @@ const tracked: { field: keyof TicketInput; type: HistoryEvent['type'] }[] = [
   { field: 'priority', type: 'priority' },
   { field: 'title', type: 'title' },
 ];
+const sameTime = (a: Timestamp | null, b: Timestamp | null) => (a?.toMillis() ?? null) === (b?.toMillis() ?? null);
 const histValue = (v: unknown) =>
   v == null ? null : v instanceof Timestamp ? v.toDate().toISOString() : String(v);
 
 export async function updateTicket(ticket: Ticket, changes: Partial<TicketInput>, me: string) {
   const ref = doc(db, 'tickets', ticket.id);
   const batch = writeBatch(db);
-  const patch: Record<string, unknown> = { ...changes, updatedAt: serverTimestamp() };
-  if ('reminderAt' in changes) patch.reminderSent = false;
+  const patch: Record<string, unknown> = { ...changes, updatedAt: serverTimestamp(), updatedBy: me };
+  // A new reminder time needs sending again; otherwise leave the flag alone.
+  if ('reminderAt' in changes && !sameTime(changes.reminderAt ?? null, ticket.reminderAt)) patch.reminderSent = false;
   batch.update(ref, patch);
   for (const { field, type } of tracked) {
     if (!(field in changes)) continue;
@@ -119,7 +123,11 @@ export async function addComment(ticket: Ticket, text: string, me: string) {
   const ref = doc(db, 'tickets', ticket.id);
   const batch = writeBatch(db);
   batch.set(doc(collection(ref, 'comments')), { text, author: me, createdAt: serverTimestamp() });
-  batch.update(ref, { lastComment: { text, author: me, at: serverTimestamp() }, updatedAt: serverTimestamp() });
+  batch.update(ref, {
+    lastComment: { text, author: me, at: serverTimestamp() },
+    updatedAt: serverTimestamp(),
+    updatedBy: me,
+  });
   await batch.commit();
 }
 
@@ -133,3 +141,5 @@ export function saveMember(m: Member) {
   return setDoc(doc(db, 'members', email.trim().toLowerCase()), rest, { merge: true });
 }
 export const removeMember = (email: string) => deleteDoc(doc(db, 'members', email));
+
+export const setNotifyEmail = (email: string, on: boolean) => updateDoc(doc(db, 'members', email), { notifyEmail: on });

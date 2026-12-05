@@ -84,7 +84,7 @@ counters/tickets            # next ticket number
 | Daily digest (optional) | ✓ | — | — |
 
 - **Email**: sent from a dedicated family Gmail account (e.g. `homeplanner.steele@gmail.com`) using an app password and Nodemailer in Cloud Functions. Emails link straight to the ticket.
-- **Calendar**: a shared "Home Planner" Google Calendar owned by the family account and shared with each member. Setting a reminder creates or updates an event, and the assignee is added as a guest. Clearing the reminder or completing the ticket removes the event.
+- **Calendar**: a shared "Home Planner" Google Calendar owned by the family account and shared with each member. Setting a reminder creates or updates an event titled with the assignee's name. Clearing the reminder or completing the ticket removes the event. A service account can't invite guests from a personal Gmail account, so each member adds the shared calendar once and sets its default notification.
 - **Reminders**: a scheduled function runs every 15 minutes, finds tickets where `reminderAt <= now` and the reminder hasn't been sent, then sends the email and push notification.
 - **Maps**: an address field with an "Open in Google Maps" link (free). Phase 3 option: Places autocomplete.
 
